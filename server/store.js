@@ -100,6 +100,21 @@ export async function init() {
 
 export const ping = () => pool.query('SELECT 1');
 
+let lastRefresh = Date.now();
+/**
+ * Re-reads content and the admin login from the database when the cache is older than `maxAgeMs`.
+ * Only needed when several server instances run at once (Vercel), so an edit or password change
+ * made on one instance reaches the others.
+ */
+export async function refresh(maxAgeMs = 3000) {
+  if (Date.now() - lastRefresh < maxAgeMs) return;
+  lastRefresh = Date.now();
+  const [rows] = await pool.query('SELECT section, data FROM sonex_content');
+  cache.content = mergeContent(Object.fromEntries(rows.map((r) => [r.section, JSON.parse(r.data)])));
+  const [[admin]] = await pool.query('SELECT username, salt, hash, version, is_default FROM sonex_admin WHERE id = 1');
+  if (admin) cache.admin = { ...admin, isDefault: !!admin.is_default };
+}
+
 /* ---------- content ---------- */
 export const getContent = () => cache.content;
 

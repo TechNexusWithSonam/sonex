@@ -14,22 +14,53 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const PORT = Number(process.env.PORT) || 4100;
 
-try {
+// On Vercel this file runs as a serverless function (api/index.js): no app.listen, and a failed
+// database connection returns 503 instead of exiting, so the next request can retry.
+const SERVERLESS = !!process.env.VERCEL;
+
+async function boot() {
   await store.init();
-} catch (err) {
+  if (await ensureAdmin()) {
+    console.log(`\n  Admin account created → username: ${DEFAULT_USER}  password: ${DEFAULT_PASSWORD}`);
+    console.log('  Change it from Admin → Settings after your first login.\n');
+  }
+}
+const dbHelp = (err) => {
   console.error(`\n  Could not connect to MySQL (${process.env.DB_USER || 'root'}@${process.env.DB_HOST || 'localhost'}/${process.env.DB_NAME || 'sonex'}).`);
   console.error(`  ${err.code || ''} ${err.message}`);
-  console.error('  Check the DB_* values in your .env file and that MySQL is running.\n');
-  process.exit(1);
-}
-if (await ensureAdmin()) {
-  console.log(`\n  Admin account created → username: ${DEFAULT_USER}  password: ${DEFAULT_PASSWORD}`);
-  console.log('  Change it from Admin → Settings after your first login.\n');
+  console.error('  Check the DB_* values in your .env file (or Vercel environment variables) and that MySQL is running.\n');
+};
+
+let ready = null;
+if (!SERVERLESS) {
+  try {
+    await boot();
+  } catch (err) {
+    dbHelp(err);
+    process.exit(1);
+  }
+  ready = Promise.resolve();
 }
 
 const app = express();
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY) app.set('trust proxy', 1); // behind Hostinger / nginx proxy → real client IP
+if (process.env.TRUST_PROXY || SERVERLESS) app.set('trust proxy', 1); // behind a proxy → real client IP
+
+if (SERVERLESS) {
+  // Connect on the first request of each instance; several instances may run at once, so cached
+  // content and the admin login are re-read from the database every few seconds (store.refresh).
+  app.use(async (req, res, next) => {
+    try {
+      if (!ready) ready = boot().catch((err) => { ready = null; throw err; });
+      await ready;
+      await store.refresh(3000);
+      next();
+    } catch (err) {
+      dbHelp(err);
+      res.status(503).json({ error: 'Database is not reachable right now. Please try again shortly.' });
+    }
+  });
+}
 app.use(express.json({ limit: '300kb' }));
 app.use((req, res, next) => {
   res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
@@ -380,4 +411,6 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error. Please try again.' });
 });
 
-app.listen(PORT, () => console.log(`  SONEX API running on http://localhost:${PORT}`));
+if (!SERVERLESS) app.listen(PORT, () => console.log(`  SONEX API running on http://localhost:${PORT}`));
+
+export default app;
