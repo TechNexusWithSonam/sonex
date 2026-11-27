@@ -10,13 +10,15 @@ import Testimonials from './components/Testimonials';
 import Contact from './components/Contact';
 import PageHero from './components/PageHero';
 import Footer, { CtaBand, FloatingActions } from './components/Footer';
-import { useContent } from './content/ContentContext';
+import { useContent, useTexts } from './content/ContentContext';
 import { useReveal } from './hooks/useReveal';
 import { usePathname } from './utils/router';
+import { TEXTS } from './data/site';
 
 /**
- * Every page of the site. Each has its own URL; `title` is the banner + browser-tab title
- * (the home page uses the SEO title from the admin) and `intro` is the banner text.
+ * Every page of the site. Each has its own URL. `text: 'About'` means the banner title and intro come
+ * from the admin texts `pageAboutTitle` / `pageAboutIntro` (also used as the browser-tab title).
+ * The home page has no banner and uses the SEO title from the admin.
  */
 const PAGES = {
   '/': {
@@ -31,8 +33,7 @@ const PAGES = {
     ),
   },
   '/about': {
-    title: 'About Us',
-    intro: 'Who we are, what we believe in and how we work with every client.',
+    text: 'About',
     render: () => (
       <>
         <About />
@@ -42,8 +43,7 @@ const PAGES = {
     ),
   },
   '/services': {
-    title: 'Services',
-    intro: 'Websites, apps and business software — everything you need to take your business digital.',
+    text: 'Services',
     render: () => (
       <>
         <Services />
@@ -52,8 +52,7 @@ const PAGES = {
     ),
   },
   '/projects': {
-    title: 'Projects',
-    intro: 'Products we design and build — open any project to see the full case study.',
+    text: 'Projects',
     render: () => (
       <>
         <Projects />
@@ -62,8 +61,7 @@ const PAGES = {
     ),
   },
   '/pricing': {
-    title: 'Pricing',
-    intro: 'Transparent starting prices with a free consultation and a fixed quote.',
+    text: 'Pricing',
     render: () => (
       <>
         <Pricing />
@@ -72,8 +70,7 @@ const PAGES = {
     ),
   },
   '/contact': {
-    title: 'Contact Us',
-    intro: 'Tell us what you need — we usually reply within a few hours.',
+    text: 'Contact',
     render: () => <Contact />,
   },
 };
@@ -101,8 +98,12 @@ export default function App() {
   const path = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
   const projectSlug = path.match(/^\/projects\/([^/]+)$/)?.[1];
   const page = PAGES[path];
+  const t = useTexts();
+  // An emptied banner title falls back to the default so every page keeps its heading.
+  const title = page?.text ? t(`page${page.text}Title`).trim() || TEXTS[`page${page.text}Title`] : '';
+  const intro = page?.text ? t(`page${page.text}Intro`) : '';
   useReveal(path);
-  usePageTitle(projectSlug ? null : page ? page.title || '' : 'Page not found');
+  usePageTitle(projectSlug ? null : page ? title : 'Page not found');
 
   // Every new page starts at the top (or at #id when a link points to one).
   useEffect(() => {
@@ -117,7 +118,7 @@ export default function App() {
   else if (page) {
     content = (
       <>
-        {page.title && <PageHero title={page.title} text={page.intro} />}
+        {title && <PageHero title={title} text={intro} />}
         {page.render()}
       </>
     );

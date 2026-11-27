@@ -174,7 +174,12 @@ export const OBJECT_SCHEMAS = {
 // Section headings & short texts — all stored in the "texts" section, edited in groups.
 const t = (name, label, type = 'text', hint) => ({ name, label, type, hint });
 const PLACEHOLDER_HINT = '{discount} is replaced with the launch discount';
+const banner = (key, page) => [t(`page${key}Title`, `${page} page — banner title`), t(`page${key}Intro`, `${page} page — banner text`, 'textarea')];
 export const TEXT_GROUPS = [
+  {
+    title: 'Page banners',
+    fields: [...banner('About', 'About'), ...banner('Services', 'Services'), ...banner('Projects', 'Projects'), ...banner('Pricing', 'Pricing')],
+  },
   { title: 'About section', fields: [t('aboutTitle', 'Heading'), t('aboutAccent', 'Heading — gold part'), t('missionTitle', 'Mission card title'), t('visionTitle', 'Vision card title')] },
   {
     title: 'Services section',
@@ -207,6 +212,13 @@ export const TEXT_GROUPS = [
 // Everything in the #contact section, edited on the "Contact Page" admin screen (stored in "texts").
 const check = (name, label) => ({ name, label, type: 'checkbox' });
 export const CONTACT_GROUPS = [
+  {
+    title: 'Page banner',
+    fields: [
+      t('pageContactTitle', 'Banner title', 'text', 'Also used as the browser-tab title'),
+      t('pageContactIntro', 'Banner text', 'textarea', '{phone}, {name} and {discount} are filled in automatically'),
+    ],
+  },
   {
     title: 'Section heading',
     fields: [

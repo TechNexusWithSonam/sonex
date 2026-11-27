@@ -424,6 +424,18 @@ export const VALUES = [
 
 // Headings and short texts for every section. {discount} and {name} are replaced automatically.
 export const TEXTS = {
+  // Banner at the top of each inner page ({name} / {discount} / {phone} are filled in)
+  pageAboutTitle: 'About Us',
+  pageAboutIntro: 'Who we are, what we believe in and how we work with every client.',
+  pageServicesTitle: 'Services',
+  pageServicesIntro: 'Websites, apps and business software — everything you need to take your business digital.',
+  pageProjectsTitle: 'Projects',
+  pageProjectsIntro: 'Products we design and build — open any project to see the full case study.',
+  pagePricingTitle: 'Pricing',
+  pagePricingIntro: 'Transparent starting prices with a free consultation and a fixed quote.',
+  pageContactTitle: 'Contact Us',
+  pageContactIntro: 'Tell us what you need — we usually reply within a few hours.',
+
   aboutTitle: 'Technology partners for',
   aboutAccent: 'ambitious businesses.',
   missionTitle: 'Our Mission',
